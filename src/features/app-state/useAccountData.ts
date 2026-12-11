@@ -28,9 +28,14 @@ const EMPTY_SET: ReadonlySet<string> = new Set();
 /**
  * Données d'un compte, rechargées à chaque changement de ses clés.
  * `seenOnView` (popup, options) : les événements affichés par les listes sont marqués vus ;
- * `markDisplayed` est à fournir aux listes par `DisplayedContext`.
+ * `markDisplayed` est à fournir aux listes par `DisplayedContext`. Par défaut, un événement vu
+ * garde « Nouveau » jusqu'à la fin de la visite ; `keepNew: false` (popup) l'efface dès qu'il
+ * est enregistré comme vu, en même temps que le badge de l'icône.
  */
-export function useAccountData(accountId: string | undefined, options: { seenOnView?: boolean } = {}) {
+export function useAccountData(
+  accountId: string | undefined,
+  options: { seenOnView?: boolean; keepNew?: boolean } = {},
+) {
   // Historique et comptes ignorés : rechargés seulement quand ils changent (pas à chaque page d'un
   // scan en cours, qui ne touche que l'état du scan).
   const { data: history, loading } = useStorageQuery<Omit<AccountData, 'progress' | 'profiles'> | undefined>(
@@ -60,11 +65,12 @@ export function useAccountData(accountId: string | undefined, options: { seenOnV
   const { fresh, markDisplayed } = useSeenOnView(seenOnView ? accountId : undefined, stored?.events);
 
   // `seen` = « plus nouveau » : un événement affiché pendant cette visite garde « Nouveau ».
+  const keepNew = options.keepNew ?? true;
   const events = useMemo(() => {
     const list = stored?.events ?? [];
-    if (!seenOnView || fresh.size === 0) return list;
+    if (!seenOnView || !keepNew || fresh.size === 0) return list;
     return list.map((e) => (fresh.has(e.id) ? { ...e, seen: false } : e));
-  }, [stored?.events, seenOnView, fresh]);
+  }, [stored?.events, seenOnView, keepNew, fresh]);
 
   // Objet stable entre deux rendus : les calculs mémoïsés des listes ne se relancent pas.
   const data = useMemo<AccountData | undefined>(

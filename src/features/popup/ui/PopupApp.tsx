@@ -43,7 +43,7 @@ async function openOnboarding(): Promise<void> {
 
 /** Lignes visibles sans défiler ; les suivantes (jusqu'à `POPUP_LATEST`) s'atteignent en défilant. */
 const VISIBLE_ROWS = 3;
-const POPUP_LATEST = 10;
+const POPUP_LATEST = 5;
 
 /**
  * Derniers départs de la popup (lignes compactes) : trois visibles, la suite en défilant dans la
@@ -108,7 +108,8 @@ export function PopupApp() {
   const app = useAppState();
   const now = useNow();
   const account = app.selected;
-  const { data, markDisplayed } = useAccountData(account?.id, { seenOnView: true });
+  // Départ vu : son point rouge s'efface aussitôt enregistré, en même temps que le badge de l'icône.
+  const { data, markDisplayed } = useAccountData(account?.id, { seenOnView: true, keepNew: false });
   const ctx = useVisibilityContext(data, account);
   const unseenByAccount = useUnseenByAccount(app.accounts);
   const { start, busy } = useStartScan(account?.id);
@@ -121,13 +122,18 @@ export function PopupApp() {
   const since = periodStart(period, now, trackingFloor(account?.baselineAt, events ?? []));
   const stats = useMemo(() => statsSince(data?.events ?? [], ctx, since), [data?.events, ctx, since]);
   // Départs pas encore vus (comme le badge de l'icône). `list` ne contient que les comptes
-  // toujours absents ; un départ affiché pendant cette visite reste compté jusqu'à la fermeture.
+  // toujours absents ; un départ vu ne compte plus dès qu'il est enregistré comme vu.
   const fresh = useMemo(() => list.filter((e) => !e.seen).length, [list]);
   const limited = !!account?.limit;
 
-  // Alerte « nouveaux départs » fermée par l'utilisateur : se replie en douceur, puis disparaît.
-  // Inutile de s'en souvenir : à la prochaine ouverture, ces départs ne sont plus nouveaux.
+  // Alerte « nouveaux départs » fermée par l'utilisateur, ou tout vu : se replie en douceur, puis
+  // disparaît. Inutile de s'en souvenir : à la prochaine ouverture, ces départs ne sont plus nouveaux.
   const [alert, setAlert] = useState<'open' | 'closing' | 'closed'>('open');
+  const closeAlert = () => setAlert(matchMedia('(prefers-reduced-motion: reduce)').matches ? 'closed' : 'closing');
+  // Nombre affiché par l'alerte : le dernier non nul, pour qu'elle ne montre pas 0 en se repliant.
+  const [alertCount, setAlertCount] = useState(0);
+  if (fresh > 0 && fresh !== alertCount) setAlertCount(fresh);
+  if (fresh === 0 && alertCount > 0 && alert === 'open') closeAlert();
 
   // Tant que la première synchronisation n'est pas terminée, un clic sur l'icône
   // ouvre l'écran de synchronisation plutôt que la popup.
@@ -200,7 +206,7 @@ export function PopupApp() {
         {/* Limite d'abonnés dépassée (§ 4.9) : remplace l'alerte des nouveaux départs. */}
         {limited && account && <FollowerLimitAlert account={account} now={now} compact />}
 
-        {!limited && fresh > 0 && alert !== 'closed' && (
+        {!limited && alertCount > 0 && alert !== 'closed' && (
           <div
             className={`xg-collapse${alert === 'closing' ? ' is-closing' : ''}`}
             onTransitionEnd={(e) => {
@@ -209,17 +215,17 @@ export function PopupApp() {
           >
             <div className="xg-collapse__inner">
               <div className="xg-popup__alert" role="status">
-                <strong>{formatNumber(fresh)}</strong>
+                <strong>{formatNumber(alertCount)}</strong>
                 <span>
-                  <b>{t('popup.fresh', { count: fresh })}</b>
+                  <b>{t('popup.fresh', { count: alertCount })}</b>
                   <br />
-                  {t('popup.notSeenYet', { count: fresh })}
+                  {t('popup.notSeenYet', { count: alertCount })}
                 </span>
                 <button
                   type="button"
                   className="xg-popup__alert-close"
                   aria-label={t('common.actions.close')}
-                  onClick={() => setAlert(matchMedia('(prefers-reduced-motion: reduce)').matches ? 'closed' : 'closing')}
+                  onClick={closeAlert}
                 >
                   <X size={16} aria-hidden="true" />
                 </button>

@@ -543,6 +543,7 @@ export async function applyQuickCheck(job: ScanJob): Promise<QuickOutcome> {
       missing: lagging ? 0 : quick.missing,
       overflow: quick.overflow,
       total: job.expectedTotal,
+      listed: ids.length,
       staleRuns: lagging ? previousStale + 1 : undefined,
       job: job.startedAt,
     },

@@ -10,7 +10,7 @@ import { DisplayedContext, useMarkVisible } from '@/features/app-state/useSeenOn
 import { currentDepartures, statsSince } from '@/domain/events/selectors';
 import { departureMeta } from '@/features/events/labels';
 import { EventRow } from '@/features/events/ui/EventRow';
-import { scanCoverage } from '@/features/scan-status/progress';
+import { latestCoverage, scanCoverage } from '@/features/scan-status/progress';
 import { ScanStatusBanner } from '@/features/scan-status/ui/ScanStatusBanner';
 import { useStartScan } from '@/features/scan-status/ui/useStartScan';
 import { periodStart, POPUP_PERIODS, type PopupPeriod } from '@/features/stats/period';
@@ -125,6 +125,8 @@ export function PopupApp() {
   // toujours absents ; un départ vu ne compte plus dès qu'il est enregistré comme vu.
   const fresh = useMemo(() => list.filter((e) => !e.seen).length, [list]);
   const limited = !!account?.limit;
+  // Mêmes chiffres que la carte « Dernier scan » du tableau de bord (synchro courte comprise).
+  const coverage = account ? latestCoverage(account) : undefined;
 
   // Alerte « nouveaux départs » fermée par l'utilisateur, ou tout vu : se replie en douceur, puis
   // disparaît. Inutile de s'en souvenir : à la prochaine ouverture, ces départs ne sont plus nouveaux.
@@ -132,8 +134,17 @@ export function PopupApp() {
   const closeAlert = () => setAlert(matchMedia('(prefers-reduced-motion: reduce)').matches ? 'closed' : 'closing');
   // Nombre affiché par l'alerte : le dernier non nul, pour qu'elle ne montre pas 0 en se repliant.
   const [alertCount, setAlertCount] = useState(0);
-  if (fresh > 0 && fresh !== alertCount) setAlertCount(fresh);
-  if (fresh === 0 && alertCount > 0 && alert === 'open') closeAlert();
+  // Autre compte affiché : son alerte repart de zéro (celle du compte précédent ne la masque pas).
+  const [alertAccount, setAlertAccount] = useState(account?.id);
+  if (alertAccount !== account?.id) {
+    setAlertAccount(account?.id);
+    setAlert('open');
+    setAlertCount(0);
+  } else if (data) {
+    // Seulement une fois l'historique du compte chargé : pendant le chargement, `fresh` vaut 0.
+    if (fresh > 0 && fresh !== alertCount) setAlertCount(fresh);
+    if (fresh === 0 && alertCount > 0 && alert === 'open') closeAlert();
+  }
 
   // Tant que la première synchronisation n'est pas terminée, un clic sur l'icône
   // ouvre l'écran de synchronisation plutôt que la popup.
@@ -234,14 +245,14 @@ export function PopupApp() {
           </div>
         )}
 
-        {!limited && account?.lastScan && !account.lastScan.complete && !data?.progress && (
+        {!limited && coverage && !coverage.complete && !data?.progress && (
           <button
             type="button"
             className="xg-popup__alert xg-popup__alert--link"
             onClick={() => void openOptions('dashboard')}
           >
             <span>
-              <b>{t('popup.incomplete', { pct: formatPercent(scanCoverage(account.lastScan)) })}</b>
+              <b>{t('popup.incomplete', { pct: formatPercent(scanCoverage(coverage)) })}</b>
               <br />
               {t('popup.incompleteHint')}
             </span>

@@ -38,11 +38,13 @@ export function useAccountData(
 ) {
   // Historique et comptes ignorés : rechargés seulement quand ils changent (pas à chaque page d'un
   // scan en cours, qui ne touche que l'état du scan).
-  const { data: history, loading } = useStorageQuery<Omit<AccountData, 'progress' | 'profiles'> | undefined>(
+  const { data: history, loading } = useStorageQuery<
+    (Omit<AccountData, 'progress' | 'profiles'> & { accountId: string }) | undefined
+  >(
     async () => {
       if (!accountId) return undefined;
       const [events, ignored, totals] = await Promise.all([loadEvents(accountId), loadIgnored(accountId), loadTotals(accountId)]);
-      return { events, ignored, totals };
+      return { accountId, events, ignored, totals };
     },
     (k) => !!accountId && isDisplayKey(k, accountId) && k !== keys.profiles(accountId),
     [accountId],
@@ -53,7 +55,13 @@ export function useAccountData(
     (k) => !!accountId && k === keys.profiles(accountId),
     [accountId],
   );
-  const stored = useMemo(() => (history && profiles ? { ...history, profiles } : undefined), [history, profiles]);
+  // Changement de compte : le rendu qui suit montre encore l'historique de l'ancien compte, le
+  // temps que la requête reparte. Rien n'est servi tant que l'historique n'est pas celui du compte.
+  const stored = useMemo(() => {
+    if (!history || !profiles || history.accountId !== accountId) return undefined;
+    const { events, ignored, totals } = history;
+    return { events, ignored, totals, profiles };
+  }, [history, profiles, accountId]);
   // État du scan en cours : petite clé mise à jour à chaque page.
   const { data: progress } = useStorageQuery<ScanProgress | undefined>(
     async () => (accountId ? loadProgress(accountId) : undefined),

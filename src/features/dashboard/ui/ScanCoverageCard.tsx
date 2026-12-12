@@ -1,7 +1,7 @@
 import { remainingLabel } from '@/features/followers-sync/estimate';
 import { GIVE_UP_MS, SAFETY_EVERY, SHOW_STUCK_AFTER_MS, type ScanProgress } from '@/features/followers-sync/model';
 import { pauseMessage, rateLimitText, scanTabHint, stallText } from '@/features/scan-status/messages';
-import { scanCoverage } from '@/features/scan-status/progress';
+import { latestCoverage, scanCoverage } from '@/features/scan-status/progress';
 import { LastScanBar, ScanProgressBar } from '@/features/scan-status/ui/ScanProgressBar';
 import { ContinueScanButton } from '@/features/scan-status/ui/ContinueScanButton';
 import { ShowScanTabButton } from '@/features/scan-status/ui/ShowScanTabButton';
@@ -85,7 +85,7 @@ export function ScanCoverageCard({
   const clock = useNow(5 * SECOND, !!live);
   const state = live ? liveState(live, Math.max(now, clock)) : undefined;
   const tick = useNow(SECOND, !!state && state.kind !== 'running');
-  const last = account.lastScan;
+  const last = latestCoverage(account);
   // Pendant un nouveau scan, la carte garde les chiffres du dernier scan : rien n'est effacé,
   // l'instantané précédent reste la référence tant que le nouveau scan n'est pas complet.
   const shown = last ?? (live ? { detected: live.expected, scanned: live.collected, complete: false } : undefined);

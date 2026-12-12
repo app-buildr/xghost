@@ -99,6 +99,7 @@ function account(v: unknown, accountId: string): TrackedAccount {
       missing: count(r.missing),
       overflow: bool(r.overflow),
       total: optional(r.total, count),
+      listed: optional(r.listed, count),
       staleRuns: optional(r.staleRuns, count),
       job: optional(r.job, finite),
     });

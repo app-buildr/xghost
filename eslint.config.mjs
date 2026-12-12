@@ -43,8 +43,10 @@ export default tseslint.config(
     rules: { 'no-restricted-imports': ['error', { patterns: [{ group: ['@/features/*', '@/domain/*'], message: '`shared` ne dépend pas des fonctionnalités.' }] }] },
   },
   {
-    // Écrans : lecture du stockage et messages, jamais d'écriture.
+    // Écrans : lecture du stockage et messages, jamais d'écriture. Les tests, eux, peuvent jouer
+    // le rôle du service worker.
     files: ['src/features/**/ui/**/*.{ts,tsx}', 'src/features/app-state/**/*.{ts,tsx}', 'src/entrypoints/{popup,options,onboarding}/**/*.{ts,tsx}'],
+    ignores: ['src/**/*.test.{ts,tsx}'],
     rules: { 'no-restricted-imports': ['error', { paths: WRITERS }] },
   },
 );

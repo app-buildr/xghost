@@ -68,6 +68,8 @@ export interface TrackedAccount {
     overflow: boolean;
     /** Total annoncé par X lors de ce contrôle. */
     total?: number;
+    /** Abonnés connus après ce contrôle (liste enregistrée, arrivées et départs compris). */
+    listed?: number;
     /** Contrôles successifs où le total X semblait en retard (revérification, puis scan complet). */
     staleRuns?: number;
     /** Début du contrôle appliqué : une analyse rejouée (service worker arrêté) ne recompte rien. */

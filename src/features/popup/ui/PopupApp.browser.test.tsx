@@ -128,6 +128,8 @@ describe('popup : derniers départs', () => {
     await seed([account], {});
     render();
 
-    await vi.waitFor(() => expect(document.body.textContent).toMatch(/Scan incomplet \(90\s?%\)/));
+    // Texte selon la langue du navigateur (anglais en CI) : seul le pourcentage est vérifié.
+    const incomplete = () => document.querySelector('.xg-popup__alert--link b')?.textContent;
+    await vi.waitFor(() => expect(incomplete()).toMatch(/\(90\s?%\)/));
   });
 });
